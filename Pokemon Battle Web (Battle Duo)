@@ -1,0 +1,86 @@
+// client/src/App.tsx
+import React from "react";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import Home from "./pages/Home";
+import Login from "./pages/Login";
+import Dashboard from "./pages/Dashboard";
+import BattleRoom from "./pages/BattleRoom";
+
+const App = () => (
+  <BrowserRouter>
+    <Routes>
+      <Route path="/" element={<Home />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/dashboard" element={<Dashboard />} />
+      <Route path="/battle/:roomId" element={<BattleRoom />} />
+    </Routes>
+  </BrowserRouter>
+);
+
+export default App;
+
+// ------------------------------------------------------
+
+// client/src/pages/Dashboard.tsx
+import React, { useState, useEffect } from "react";
+import { getFriends, sendBattleRequest } from "../services/api";
+import { useNavigate } from "react-router-dom";
+
+const Dashboard = () => {
+  const [friends, setFriends] = useState([]);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    getFriends().then(setFriends);
+  }, []);
+
+  const handleBattleRequest = (friendId: string) => {
+    sendBattleRequest(friendId).then((roomId) => {
+      navigate(`/battle/${roomId}`);
+    });
+  };
+
+  return (
+    <div className="dashboard">
+      <h2>Your Friends</h2>
+      <ul>
+        {friends.map((f: any) => (
+          <li key={f.id}>
+            {f.username}
+            <button onClick={() => handleBattleRequest(f.id)}>
+              Send 2v2 Battle Request
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+};
+
+export default Dashboard;
+
+// ------------------------------------------------------
+
+// client/src/pages/BattleRoom.tsx
+import React, { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
+import { connectToBattleRoom, sendMove } from "../services/battlesocket";
+
+const BattleRoom = () => {
+  const { roomId } = useParams();
+  const [battleState, setBattleState] = useState<any>(null);
+
+  useEffect(() => {
+    const disconnect = connectToBattleRoom(roomId!, setBattleState);
+    return () => disconnect();
+  }, [roomId]);
+
+  if (!battleState) return <div>Loading battle...</div>;
+
+  return (
+    <div className="battle-room showdown-ui">
+      {/* Showdown-like layout */}
+      <div className="battlefield">
+        {/* Render both teams, active Pokémon, HP bars, etc. */}
+      </*
+
